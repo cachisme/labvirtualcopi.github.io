@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Simulación Clima - 1º ESO</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+body { font-family: Arial; background:#eef; text-align:center; }
+.container { display:flex; justify-content:space-around; }
+.panel { background:white; padding:10px; border-radius:10px; width:25%; }
+canvas { background:#222; border-radius:10px; }
+.slider { width:100%; }
+</style>
+</head>
+
+<body>
+
+<h1>🌍 Simulación del Clima y Ciclo del Carbono</h1>
+
+<div class="container">
+
+<!-- PANEL CONTROL -->
+<div class="panel">
+<h3>Controles</h3>
+
+<label>Emisiones CO₂</label>
+<input type="range" min="0" max="100" value="50" class="slider" id="emisiones">
+
+<label>Bosques</label>
+<input type="range" min="0" max="100" value="50" class="slider" id="bosques">
+
+<label>Energía renovable</label>
+<input type="range" min="0" max="100" value="30" class="slider" id="renovables">
+
+<br><br>
+<button onclick="toggleSim()">⏸️ Pausar / ▶️ Reanudar</button>
+
+</div>
+
+<!-- VISUAL -->
+<div class="panel">
+<h3>Visualización</h3>
+<canvas id="simCanvas" width="300" height="200"></canvas>
+</div>
+
+<!-- INDICADORES -->
+<div class="panel">
+<h3>Indicadores</h3>
+<p>🌡️ Temperatura: <span id="temp">1.2</span> ºC</p>
+<p>🌫️ CO₂: <span id="co2">425</span> ppm</p>
+<p>🌱 Biodiversidad: <span id="bio">100</span> %</p>
+</div>
+
+</div>
+
+<h3>Gráfico (últimos 50 años simulados)</h3>
+<canvas id="chart" height="100"></canvas>
+
+<div class="panel" style="margin:auto;width:80%;">
+<h3>📘 Ayuda</h3>
+<p><b>Emisiones:</b> CO₂ liberado por combustión (coches, fábricas).</p>
+<p><b>Bosques:</b> absorben CO₂ mediante fotosíntesis.</p>
+<p><b>Renovables:</b> reducen emisiones (solar, eólica).</p>
+
+<p><b>Relación científica:</b><br>
+Combustión → CO₂ ↑ → efecto invernadero ↑ → temperatura ↑</p>
+
+<p><b>Matemáticas:</b> crecimiento acumulativo (función creciente).</p>
+
+<div id="preguntas"></div>
+</div>
+
+<script>
+
+// VARIABLES INICIALES REALES
+let co2 = 425;
+let temp = 1.2;
+let bio = 100;
+
+let running = true;
+let year = 2024;
+
+let historyYears=[], historyTemp=[];
+
+// gráfica
+const ctx = document.getElementById('chart').getContext('2d');
+const chart = new Chart(ctx, {
+type: 'line',
+data: {
+   labels: historyYears,
+   datasets: [{ label:'Temperatura', data:historyTemp, borderColor:'red' }]
+}
+});
+
+// simulación canvas
+const canvas = document.getElementById("simCanvas");
+const c = canvas.getContext("2d");
+
+// preguntas progresivas
+function mostrarPregunta(texto){
+document.getElementById("preguntas").innerHTML += "<p>❓ "+texto+"</p>";
+}
+
+// MODELO SIMPLIFICADO
+function update(){
+if(!running)return;
+
+let emisiones = document.getElementById("emisiones").value/100;
+let bosques = document.getElementById("bosques").value/100;
+let renovables = document.getElementById("renovables").value/100;
+
+// CO2 (aumenta con emisiones, baja con bosques y renovables)
+co2 += (emisiones*2) - (bosques*1.5) - (renovables*1);
+
+// Temperatura depende del CO2
+temp = 1 + (co2-280)/150;
+
+// biodiversidad baja con temperatura alta
+bio -= temp*0.05;
+if(bio<0) bio=0;
+
+// actualizar indicadores
+document.getElementById("co2").innerText = co2.toFixed(1);
+document.getElementById("temp").innerText = temp.toFixed(2);
+document.getElementById("bio").innerText = bio.toFixed(1);
+
+// gráfico (últimos 50 años)
+year++;
+historyYears.push(year);
+historyTemp.push(temp);
+if(historyYears.length>50){
+   historyYears.shift();
+   historyTemp.shift();
+}
+chart.update();
+
+// preguntas pedagógicas
+if(temp>1.5 && !window.q1){
+   mostrarPregunta("¿Qué relación ves entre CO₂ y temperatura?");
+   window.q1=true;
+}
+if(co2>450 && !window.q2){
+   mostrarPregunta("¿Qué acciones reducen el CO₂?");
+   window.q2=true;
+}
+if(bio<70 && !window.q3){
+   mostrarPregunta("¿Cómo afecta el clima a los seres vivos?");
+   window.q3=true;
+}
+if(emisiones>0.8 && !window.q4){
+   mostrarPregunta("¿Qué tiene que ver esto con la combustión?");
+   window.q4=true;
+}
+if(historyYears.length>40 && !window.q5){
+   mostrarPregunta("¿Qué tipo de función describe este crecimiento?");
+   window.q5=true;
+}
+
+draw();
+}
+
+// dibujo animado
+function draw(){
+c.clearRect(0,0,300,200);
+
+// atmósfera
+c.fillStyle = "rgba(0,150,255,"+(co2/600)+")";
+c.fillRect(50,50,200,100);
+
+// planeta
+c.fillStyle="green";
+c.beginPath();
+c.arc(150,100,40,0,Math.PI*2);
+c.fill();
+
+// biodiversidad (más árboles)
+for(let i=0;i<bio/5;i++){
+   c.fillStyle="darkgreen";
+   c.fillRect(60+i*3,140,2,10);
+}
+
+// energías
+c.fillStyle="yellow";
+if(document.getElementById("renovables").value>50){
+   c.beginPath(); c.arc(50,40,10,0,Math.PI*2); c.fill();
+}
+}
+
+// control
+function toggleSim(){
+running = !running;
+}
+
+// loop
+setInterval(update,500);
+
+</script>
+
+</body>
+</html>
